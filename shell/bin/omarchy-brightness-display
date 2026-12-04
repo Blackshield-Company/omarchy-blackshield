@@ -20,4 +20,14 @@ for arg in "$@"; do
   fi
 done
 
-exec /usr/bin/omarchy-brightness-display "$@"
+# Hand off to the stock script: /usr/bin first, then the next copy on PATH that isn't this file.
+self="$(readlink -f -- "$0")"
+IFS=: read -ra dirs <<<"/usr/bin:${PATH:-}:${OMARCHY_PATH:-/usr/share/omarchy}/bin"
+for d in "${dirs[@]}"; do
+  c="$d/omarchy-brightness-display"
+  if [[ -n $d && -x $c && "$(readlink -f -- "$c")" != "$self" ]]; then
+    exec "$c" "$@"
+  fi
+done
+echo "omarchy-brightness-display: stock script not found" >&2
+exit 127
